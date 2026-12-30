@@ -151,20 +151,16 @@ class MujocoRosBridge(Node):
     def _get_model_parameters(self):
         """Retrieves physical parameters of the robot from the MuJoCo model."""
         try:
-            left_wheel_geom_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, self.LEFT_WHEEL_GEOM)
-            self.wheel_radius = self.model.geom_size[left_wheel_geom_id][0]
+            # Named access raises KeyError for missing XML names. A missing
+            # mj_name2id result (-1) would silently select the last array entry.
+            self.wheel_radius = self.model.geom(self.LEFT_WHEEL_GEOM).size[0]
 
-            left_wheel_body_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, self.LEFT_WHEEL_BODY)
-            right_wheel_body_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, self.RIGHT_WHEEL_BODY)
-            left_pos = self.model.body_pos[left_wheel_body_id]
-            right_pos = self.model.body_pos[right_wheel_body_id]
+            left_pos = self.model.body(self.LEFT_WHEEL_BODY).pos
+            right_pos = self.model.body(self.RIGHT_WHEEL_BODY).pos
             self.wheel_base = np.linalg.norm(left_pos - right_pos)
 
-            left_wheel_joint_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, self.LEFT_WHEEL_JOINT)
-            right_wheel_joint_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, self.RIGHT_WHEEL_JOINT)
-
-            self.left_wheel_qpos_id = self.model.jnt_qposadr[left_wheel_joint_id]
-            self.right_wheel_qpos_id = self.model.jnt_qposadr[right_wheel_joint_id]
+            self.left_wheel_qpos_id = self.model.joint(self.LEFT_WHEEL_JOINT).qposadr[0]
+            self.right_wheel_qpos_id = self.model.joint(self.RIGHT_WHEEL_JOINT).qposadr[0]
 
             self.get_logger().info(f"Loaded parameters from XML: Wheel Radius={self.wheel_radius:.4f}, Wheel Base={self.wheel_base:.4f}")
             self.get_logger().info(f"QPos index for left wheel: {self.left_wheel_qpos_id}")
